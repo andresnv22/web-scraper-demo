@@ -140,3 +140,13 @@ def test_save_writes_excel_and_csv(tmp_path):
     xlsx, csv = scraper.save(df, str(tmp_path / "out"))
     assert len(pd.read_excel(xlsx)) == 2
     assert len(pd.read_csv(csv)) == 2
+
+
+def test_empty_result_preserves_export_columns():
+    assert list(scraper.clean([]).columns)==["title","price_gbp","rating","in_stock","url"]
+
+
+def test_next_link_loop_stops_after_one_fetch():
+    session = FakeSession({BASE: PAGE_1.replace("page-2.html", "page-1.html")})
+    assert len(scraper.scrape(BASE, max_pages=4, delay=0, session=session)) == 2
+    assert session.calls.count(BASE) == 1

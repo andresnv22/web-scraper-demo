@@ -92,7 +92,7 @@ def clean(rows: list[dict]) -> pd.DataFrame:
     """Typed, deduplicated table: price as a number, rating as 1-5."""
     df = pd.DataFrame(rows, columns=["title", "price", "rating", "in_stock", "url"])
     if df.empty:
-        return df
+        return df.rename(columns={"price": "price_gbp"})
     df["price"] = pd.to_numeric(df["price"].str.replace(r"[^\d.]", "", regex=True), errors="coerce")
     df["rating"] = df["rating"].map(RATINGS)
     df = df.drop_duplicates(subset="url").reset_index(drop=True)
@@ -111,7 +111,9 @@ def scrape(start_url: str, max_pages: int = 3, delay: float = 1.0, session: requ
         rows: list[dict] = []
         url: str | None = start_url
         pages = 0
-        while url and pages < max_pages:
+        visited = set()
+        while url and pages < max_pages and url not in visited:
+            visited.add(url)
             html = fetch(url, session)
             page_rows, url = parse_listing(html, url)
             rows.extend(page_rows)
